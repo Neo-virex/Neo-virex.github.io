@@ -104,6 +104,7 @@ module GroupedPosts
       collection.docs << group_doc unless collection.docs.any? { |doc| doc.path == group_doc.path }
 
       subposts = discover_subposts(site, collection, subpost_dir)
+      subposts = subposts.sort_by { |doc| [doc.date || Time.at(0), doc.path] }.reverse
       annotate_group_doc(group_doc, group_name, subposts, site)
       annotate_subposts(subposts, group_doc, group_name)
     end
@@ -143,6 +144,7 @@ module GroupedPosts
       group_doc.data['collection_slug'] = slug_from_name(group_name)
       group_doc.data['collection_source'] = "_posts/#{group_name}"
       group_doc.data['subpost_count'] = subposts.size
+      group_doc.data['pin'] = false
       group_doc.data['subposts'] = subposts.each_with_index.map do |doc, index|
         subpost_card(doc, index, site)
       end
@@ -152,6 +154,8 @@ module GroupedPosts
       subposts.each_with_index do |doc, index|
         doc.data['grouped_subpost'] = true
         doc.data['collection_order'] ||= index + 1
+        doc.data['hidden'] = true
+        doc.data['pin'] = false
         doc.data['parent_collection'] = {
           'title' => group_doc.data['title'],
           'url' => group_doc.url,
