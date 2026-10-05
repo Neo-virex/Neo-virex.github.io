@@ -6,9 +6,9 @@ tags: [GPS, app, ]
 render_with_liquid: false
 media_subpath: /images/hackthebox/hackthebox_puppet
 image:
-  path: room-img.png
+  path: roomimg.webp
 
-description: "The real path is **password reuse** across the email accounts + a web-app exploit. So the next move is: reuse The `password` on the other mailboxes and read email to find internal app creds."
+description: "Password reuse was the key. One reused password led to mailbox access, then to the app creds hidden in email."
 ---
 
 
@@ -29,6 +29,8 @@ This **Red Team Operator I** lab will expose players to:
 - Local privilege escalation
 - Situational awareness
 - C2 Operations
+
+Short note: Start with the easy leak. Reuse the password, pivot to mail, and the rest of the path becomes obvious.
 
 ## Recon
 
@@ -890,8 +892,10 @@ Active Connections
 PS C:\Windows\system32> 
 ```
 
+Here I checked the Puppet service configuration, running updater processes, and related files.
+
+```text
 PS C:\Windows\system32> sc.exe qc puppet
-sc.exe qc puppet
 [SC] QueryServiceConfig SUCCESS
 
 SERVICE_NAME: puppet
@@ -905,7 +909,6 @@ SERVICE_NAME: puppet
         DEPENDENCIES       : 
         SERVICE_START_NAME : svc_puppet_win_t1@puppet.vl
 PS C:\Windows\system32> Get-CimInstance Win32_Process | Where-Object {$_.Name -in @('puppet-update.exe','ruby.exe')} | Select-Object ProcessId,ParentProcessId,ExecutablePath,CommandLine | Format-List
-Get-CimInstance Win32_Process | Where-Object {$_.Name -in @('puppet-update.exe','ruby.exe')} | Select-Object ProcessId,ParentProcessId,ExecutablePath,CommandLine | Format-List
 
 ProcessId       : 3988
 ParentProcessId : 672
@@ -938,16 +941,12 @@ ExecutablePath  : C:\ProgramData\Puppet\puppet-update.exe
 CommandLine     : "C:\ProgramData\Puppet\puppet-update.exe" 
 
 PS C:\Windows\system32> puppet config print confdir
-puppet config print confdir
 C:/Users/bruce.smith/.puppetlabs/etc/puppet
 PS C:\Windows\system32> puppet config print server
-puppet config print server
 puppet
 PS C:\Windows\system32> puppet config print ssldir
-puppet config print ssldir
 C:/Users/bruce.smith/.puppetlabs/etc/puppet/ssl
 PS C:\Windows\system32> Get-ChildItem C:\ProgramData\Puppet -Force
-Get-ChildItem C:\ProgramData\Puppet -Force
 
     Directory: C:\ProgramData\Puppet
 
@@ -957,7 +956,6 @@ Mode                 LastWriteTime         Length Name
 -a----          9/4/2025   8:24 AM            651 puppet.ps1                                                           
 
 PS C:\ProgramData\Puppet> type puppet.ps1
-type puppet.ps1
 $exePath = "C:\ProgramData\Puppet\puppet-update.exe"
 $targetCount = 5
 
@@ -982,7 +980,6 @@ while ($true) {
 PS C:\ProgramData\Puppet> 
 
 PS C:\Windows\system32> Get-ChildItem C:\ProgramData\Puppet -Recurse -Force -ErrorAction SilentlyContinue | Select-Object FullName
-Get-ChildItem C:\ProgramData\Puppet -Recurse -Force -ErrorAction SilentlyContinue | Select-Object FullName
 
 FullName                               
 --------                               
@@ -990,7 +987,6 @@ C:\ProgramData\Puppet\puppet-update.exe
 C:\ProgramData\Puppet\puppet.ps1       
 
 PS C:\Windows\system32> Get-Item C:\ProgramData\Puppet\puppet-update.exe | Format-List *
-Get-Item C:\ProgramData\Puppet\puppet-update.exe | Format-List *
 
 PSPath            : Microsoft.PowerShell.Core\FileSystem::C:\ProgramData\Puppet\puppet-update.exe
 PSParentPath      : Microsoft.PowerShell.Core\FileSystem::C:\ProgramData\Puppet
@@ -1033,7 +1029,6 @@ LastWriteTimeUtc  : 12/12/2025 2:57:36 PM
 Attributes        : Archive, NotContentIndexed
 
 PS C:\Windows\system32> sc.exe query Spooler
-sc.exe query Spooler
 
 SERVICE_NAME: Spooler 
         TYPE               : 110  WIN32_OWN_PROCESS  (interactive)
@@ -1044,17 +1039,14 @@ SERVICE_NAME: Spooler
         CHECKPOINT         : 0x0
         WAIT_HINT          : 0x0
 PS C:\Windows\system32> Get-Service Spooler
-Get-Service Spooler
 
 Status   Name               DisplayName                           
 ------   ----               -----------                           
 Running  Spooler            Print Spooler                         
 
 PS C:\Windows\system32> Get-Service Spooler
-Get-Service Spooler
 
 PS C:\Windows\system32> reg query "HKLM\Software\Policies\Microsoft\Windows NT\Printers\PointAndPrint" /s
-reg query "HKLM\Software\Policies\Microsoft\Windows NT\Printers\PointAndPrint" /s
 
 HKEY_LOCAL_MACHINE\Software\Policies\Microsoft\Windows NT\Printers\PointAndPrint
     Restricted    REG_DWORD    0x1
@@ -1066,10 +1058,8 @@ HKEY_LOCAL_MACHINE\Software\Policies\Microsoft\Windows NT\Printers\PointAndPrint
     RestrictDriverInstallationToAdministrators    REG_DWORD    0x0
 
 PS C:\Windows\system32> reg query "HKLM\Software\Policies\Microsoft\Windows NT\Printers\PackagePointAndPrint" /s
-reg query "HKLM\Software\Policies\Microsoft\Windows NT\Printers\PackagePointAndPrint" /s
 ERROR: The system was unable to find the specified registry key or value.
 PS C:\Windows\system32> systeminfo | findstr /B /C:"OS Name" /C:"OS Version"
-systeminfo | findstr /B /C:"OS Name" /C:"OS Version"
 OS Name:                   Microsoft Windows Server 2022 Standard
 OS Version:                10.0.20348 N/A Build 20348
 PS C:\Windows\system32> 
