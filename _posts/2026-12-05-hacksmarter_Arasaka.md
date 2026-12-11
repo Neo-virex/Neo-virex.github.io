@@ -1,5 +1,5 @@
 ---
-title: HackSmarter - arasaka
+title: HackSmarter - Arasaka
 author: NeoVirex
 categories: [CTF]
 tags: [CTF, HackSmarter ]
