@@ -8,7 +8,7 @@ media_subpath: /images/hacksmarter/hacksmarter_casino
 image:
   path: room.webp
 
-description: "A Linux and web exploitation challenge involving API information disclosure, Server-Side Template Injection (SSTI), remote code execution, SSH key discovery, credential hunting, and privilege escalation to root.
+description: " A Linux and web exploitation challenge involving API information disclosure, Server-Side Template Injection (SSTI), remote code execution, SSH key discovery, credential hunting, and privilege escalation to root.
 running 10.1.101.18"
 ---
 
